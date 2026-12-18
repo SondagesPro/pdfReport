@@ -973,6 +973,7 @@ class pdfReport extends PluginBase
             /* Loaded values are encrypted : decrypt before encryptSave to avoid double encryption */
             $oResponse->decrypt();
         }
+        $aPreviousFiles = json_decode((string) $oResponse->$sAnswerColumn, true);
         $sAnswerValue = ls_json_encode($aAnswer);
         $oResponse->$sAnswerColumn = $sAnswerValue;
         $oResponse->$sAnswerCountColumn = 1;
@@ -983,6 +984,21 @@ class pdfReport extends PluginBase
         }
         if (!$saveResult) {
             Yii::log($oResponse->getErrors(), 'error', 'application.plugins.pdfReport');
+        } elseif (is_array($aPreviousFiles)) {
+            /* Delete the previous generated files, filename is checked to stay in upload directory */
+            foreach ($aPreviousFiles as $aPreviousFile) {
+                $sPreviousFileName = $aPreviousFile['filename'] ?? '';
+                if (
+                    is_string($sPreviousFileName)
+                    && preg_match('/^fu_[a-z0-9]+$/', $sPreviousFileName)
+                    && $sPreviousFileName !== $sDestinationFileName
+                    && is_file($uploadSurveyDir . $sPreviousFileName)
+                ) {
+                    if (!@unlink($uploadSurveyDir . $sPreviousFileName)) {
+                        Yii::log("Unable to delete previous file $sPreviousFileName in $uploadSurveyDir", 'warning', 'application.plugins.pdfReport');
+                    }
+                }
+            }
         }
         $sessionSurvey = Yii::app()->session["survey_{$this->surveyId}"];
         $sessionSurvey[$sAnswerColumn] = $sAnswerValue;

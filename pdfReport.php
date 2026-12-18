@@ -969,7 +969,12 @@ class pdfReport extends PluginBase
             )
         );
         $oResponse = Response::model($this->surveyId)->find('id=:id', array(':id' => $this->responseId));
-        $oResponse->$sAnswerColumn = ls_json_encode($aAnswer);
+        if (method_exists($oResponse, 'decrypt')) {
+            /* Loaded values are encrypted : decrypt before encryptSave to avoid double encryption */
+            $oResponse->decrypt();
+        }
+        $sAnswerValue = ls_json_encode($aAnswer);
+        $oResponse->$sAnswerColumn = $sAnswerValue;
         $oResponse->$sAnswerCountColumn = 1;
         if (method_exists($oResponse, 'encryptSave')) {
             $saveResult = $oResponse->encryptSave();
@@ -980,8 +985,8 @@ class pdfReport extends PluginBase
             Yii::log($oResponse->getErrors(), 'error', 'application.plugins.pdfReport');
         }
         $sessionSurvey = Yii::app()->session["survey_{$this->surveyId}"];
-        $sessionSurvey[$sAnswerColumn] = $oResponse->$sAnswerColumn;
-        $sessionSurvey[$sAnswerCountColumn] = $oResponse->$sAnswerCountColumn;
+        $sessionSurvey[$sAnswerColumn] = $sAnswerValue;
+        $sessionSurvey[$sAnswerCountColumn] = 1;
         Yii::app()->session["survey_{$this->surveyId}"] = $sessionSurvey;
     }
 

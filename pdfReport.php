@@ -9,7 +9,7 @@
  * @copyright 2017 Réseau en scène Languedoc-Roussillon <https://www.reseauenscene.fr/>
  * @copyright 2015 Ingeus <http://www.ingeus.fr/>
  * @license AGPL v3
- * @version 2.4.2
+ * @version 2.4.3
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
@@ -428,11 +428,15 @@ class pdfReport extends PluginBase
                 if (intval(App()->getConfig('versionnumber')) < 7) {
                     $inputName = "{$this->surveyId}X{$oEvent->get('gid')}X{$oEvent->get('qid')}";
                 }
+                $inputCountName = "{$inputName}_Cfilecount";
+                if (intval(App()->getConfig('versionnumber')) < 7) {
+                    $inputCountName = "{$inputName}_filecount";
+                }
                 $sessionSurvey = Yii::app()->session["survey_{$this->surveyId}"];
                 $value = $sessionSurvey[$inputName] ?? "";
-                $value_count = $sessionSurvey["{$inputName}_filecount"] ?? 0;
+                $value_count = $sessionSurvey[$inputCountName] ?? 0;
                 $answers = \CHtml::hiddenField($inputName, $value, array('id' => 'java' . $inputName))
-                         . \CHtml::hiddenField("{$inputName}_filecount", $value_count, array('id' => "java{$inputName}_filecount"));
+                         . \CHtml::hiddenField($inputCountName, $value_count, array('id' => "java{$inputCountName}"));
                 $oEvent->set('answers', $answers);
                 $oEvent->set('file_valid_message', '');
                 $oEvent->set('valid_message', '');
